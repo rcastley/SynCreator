@@ -17,21 +17,23 @@ Open http://localhost:8080 and register a new account.
 
 The database is created automatically on first run.
 
-## Production
+## Docker
 
 ```bash
-# Using waitress (recommended)
-waitress-serve --port=8080 --call app:create_app
-
-# Or with Docker
+# Local development
 docker compose up -d
+
+# Production (behind reverse proxy with URL prefix)
+URL_PREFIX=/syncreator URL_SCHEME=https docker compose up -d
 ```
 
-Set `SECRET_KEY` environment variable in production:
+## Environment Variables
 
-```bash
-export SECRET_KEY="your-secret-key-here"
-```
+| Variable     | Default                   | Description                                        |
+| ------------ | ------------------------- | -------------------------------------------------- |
+| `SECRET_KEY` | `change-me-in-production` | Flask session secret key                           |
+| `URL_PREFIX` | _(empty)_                 | URL prefix for reverse proxy (e.g. `/syncreator`)  |
+| `URL_SCHEME` | `http`                    | URL scheme (`http` or `https`)                     |
 
 ## API Endpoints
 
@@ -46,9 +48,14 @@ Once logged in, you get a unique URL for synthetic testing:
 
 ## Available Conditions
 
-- **Default** - Normal page
-- **404/500 Error** - HTTP error responses
-- **Content Delay** - 5 second delay
-- **Timeout** - 62 second delay
-- **Large/Hero Image** - Slow assets
-- **Security tests** - JS injection, e-skimmer, defacement
+**Baseline:** Default
+
+**HTTP Errors:** 404, 500, 502, 503, 429 Rate Limit
+
+**Content & Resources:** Validation Error, Content Error, Missing CSS, Missing JS, Broken Links, Uncaught Exception
+
+**Performance:** Large Image, Hero Image, Content Delay (5s), Slow TTFB (3s), Timeout (62s), Layout Shift
+
+**Server Behavior:** Redirect Loop, Maintenance, Cookies
+
+**Security:** JS Injection, e-Skimmer, Defacement, Cryptominer

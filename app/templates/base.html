@@ -4,8 +4,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    {% if not config.DEBUG %}
     <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests" />
+    {% endif %}
     <title>SynCreator</title>
+
+    <!-- Prevent theme flash before paint -->
+    <script>
+        (function() {
+            var stored = localStorage.getItem('syncreator-theme');
+            if (stored === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+    </script>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -17,37 +29,53 @@
     <script defer src="https://unpkg.com/@alpinejs/collapse@3.14.8/dist/cdn.min.js"></script>
     <script defer src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js"></script>
 
-    <!-- Google Fonts + Material Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+    <!-- Fonts: Plus Jakarta Sans, JetBrains Mono & Material Symbols -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
 
     <link rel="icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
 
-    <!-- Tailwind Config with Splunk colors -->
+    <!-- Tailwind Config -->
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
-                        'inter': ['Inter', 'system-ui', 'sans-serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
                     },
                     colors: {
-                        'splunk': {
+                        splunk: {
                             DEFAULT: '#e20082',
                             dark: '#c4006f',
-                            light: '#ff1a9b',
+                            light: '#ff2b9f',
                         },
-                        'splunk-gray': {
-                            50: '#f8f9fa',
-                            100: '#f1f2f4',
-                            200: '#e3e5e8',
-                            300: '#c3c7cc',
-                            400: '#8e949e',
-                            500: '#5a6d7a',
-                            600: '#3c4650',
-                            700: '#272b33',
-                            800: '#1a1c21',
-                            900: '#0d0e10',
-                        }
+                        canvas: {
+                            light: '#f4f5f7',
+                            dark: '#0d1016',
+                        },
+                        surface: {
+                            light: '#ffffff',
+                            dark: '#141923',
+                        },
+                        subtle: {
+                            light: '#eceef2',
+                            dark: '#1b2230',
+                        },
+                        line: {
+                            light: '#dfe3ea',
+                            dark: '#252e3f',
+                        },
+                        ink: {
+                            light: '#11161f',
+                            dark: '#f1f4f9',
+                        },
+                        muted: {
+                            light: '#5a6577',
+                            dark: '#8b97ab',
+                        },
                     }
                 }
             }
@@ -56,55 +84,49 @@
 
     <style>
         html, body {
-            font-family: 'Inter', system-ui, sans-serif;
-            background-color: #f8f9fa;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            -webkit-font-smoothing: antialiased;
         }
 
-        /* Hide Alpine.js elements until initialized */
         [x-cloak] { display: none !important; }
 
-        /* Material Icons sizing */
         .material-symbols-outlined {
             font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
             vertical-align: middle;
         }
-        .material-symbols-outlined.filled {
-            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-        }
         .icon-sm { font-size: 18px; }
-        .icon-xs { font-size: 14px; }
-        .icon-lg { font-size: 28px; }
+        .icon-xs { font-size: 15px; }
+        .icon-lg { font-size: 24px; }
 
-        /* HTMX loading indicator */
-        .htmx-request {
-            opacity: 0.5;
-            transition: opacity 200ms ease-in;
+        /* HTMX transition feedback */
+        .htmx-request { opacity: 0.65; transition: opacity 150ms ease-in; }
+        .htmx-swapping { opacity: 0.4; transition: opacity 100ms ease-out; }
+        .htmx-settling { opacity: 1; transition: opacity 150ms ease-in; }
+
+        /* Accessible focus ring */
+        :focus-visible {
+            outline: 2px solid #e20082;
+            outline-offset: 2px;
         }
 
-        /* Smooth transitions for HTMX swaps */
-        .htmx-swapping {
-            opacity: 0;
-            transition: opacity 100ms ease-out;
+        /* Subtle technical dot grid for auth backdrop */
+        .bg-grid-dots {
+            background-image: radial-gradient(circle, rgba(90, 101, 119, 0.18) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .dark .bg-grid-dots {
+            background-image: radial-gradient(circle, rgba(139, 151, 171, 0.14) 1px, transparent 1px);
         }
 
-        .htmx-settling {
-            opacity: 1;
-            transition: opacity 200ms ease-in;
-        }
-
-        /* Pulsing animation for active indicator */
-        @keyframes ping {
-            75%, 100% {
-                transform: scale(2);
-                opacity: 0;
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
             }
-        }
-        .animate-ping {
-            animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite;
         }
     </style>
 </head>
-<body class="bg-splunk-gray-50 min-h-screen font-inter">
+<body class="bg-canvas-light dark:bg-canvas-dark text-ink-light dark:text-ink-dark min-h-screen font-sans transition-colors duration-150">
     {% block content %}{% endblock %}
 </body>
 </html>

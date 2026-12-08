@@ -25,6 +25,11 @@ VALID_CONDITIONS = {
     "security-jsinjected", "security-eskimmer", "security-deface", "security-crypto"
 }
 
+VALID_PRODUCTS = {
+    "0PUK6V6EV0", "1YMWWN1N4O", "2ZYFJ3GM2N", "66VCHSJNUP", "6E92ZMYYFZ",
+    "9SIQT8TOJO", "L9ECAV7KIM", "LS4PSXUNUM", "OLJCESPC7Z",
+}
+
 # Mock book data for API testing
 BOOKS = [
     {
@@ -307,8 +312,8 @@ def view(username):
 def product(username, productid):
     """Product detail page for the mock store."""
     settings = get_user_settings(username)
-    if settings is None:
-        return render_template("scc/404error.html", settings=None), 404
+    if settings is None or productid not in VALID_PRODUCTS:
+        return render_template("scc/404error.html", settings=settings), 404
     return render_template(f"product/{productid}", settings=settings)
 
 

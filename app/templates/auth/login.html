@@ -1,41 +1,87 @@
 {% extends 'base.html' %}
 {% block content %}
-<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-splunk-gray-700 to-splunk-gray-900 p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-8">
-        <div class="text-center mb-8">
-            <img src="{{ url_for('static', filename='img/splunk-logo-black.png') }}"
-                 alt="Splunk logo" class="h-10 mx-auto mb-4">
-            <h1 class="text-2xl font-bold text-splunk-gray-700">SynCreator</h1>
-        </div>
+<div x-data="{
+        dark: document.documentElement.classList.contains('dark'),
+        toggleTheme() {
+            this.dark = !this.dark;
+            document.documentElement.classList.toggle('dark', this.dark);
+            localStorage.setItem('syncreator-theme', this.dark ? 'dark' : 'light');
+        }
+     }"
+     class="min-h-screen bg-canvas-light dark:bg-canvas-dark bg-grid-dots flex flex-col justify-between p-4 sm:p-6">
 
-        <form method="post" class="space-y-4">
-            <div>
-                <input type="text" name="username" id="username"
-                       placeholder="Enter Username"
-                       class="w-full px-4 py-3 rounded-full border border-splunk-gray-300 bg-white text-splunk-gray-700 placeholder-splunk-gray-400 focus:outline-none focus:ring-2 focus:ring-splunk focus:border-transparent"
-                       required>
-            </div>
-
-            <div>
-                <input type="password" name="password" id="inputPassword"
-                       placeholder="Password"
-                       class="w-full px-4 py-3 rounded-full border border-splunk-gray-300 bg-white text-splunk-gray-700 placeholder-splunk-gray-400 focus:outline-none focus:ring-2 focus:ring-splunk focus:border-transparent"
-                       required>
-            </div>
-
-            <button type="submit" class="w-full py-3 px-4 bg-splunk hover:bg-splunk-dark text-white font-semibold rounded-full transition-colors">
-                Login
-            </button>
-        </form>
-
-        <div class="my-6 border-t border-splunk-gray-200"></div>
-
-        <div class="text-center space-y-2">
-            <a href="{{ url_for('auth.register') }}" class="text-splunk hover:text-splunk-dark text-sm">
-                Create an Account!
-            </a>
-            <p class="text-sm text-splunk-gray-400">&copy; Splunk <script>document.write(new Date().getFullYear())</script></p>
-        </div>
+    <!-- Minimal top bar with theme toggle -->
+    <div class="max-w-md w-full mx-auto flex items-center justify-end">
+        <button type="button"
+                @click="toggleTheme()"
+                :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-muted-light dark:text-muted-dark bg-surface-light dark:bg-surface-dark border border-line-light dark:border-line-dark hover:text-ink-light dark:hover:text-ink-dark transition-colors">
+            <span class="material-symbols-outlined icon-xs" x-text="dark ? 'light_mode' : 'dark_mode'"></span>
+            <span x-text="dark ? 'Light' : 'Dark'"></span>
+        </button>
     </div>
+
+    <!-- Main auth card -->
+    <main class="w-full max-w-md mx-auto my-8">
+        <div class="bg-surface-light dark:bg-surface-dark border border-line-light dark:border-line-dark rounded-2xl p-7 sm:p-8 shadow-sm">
+            <div class="mb-7">
+                <div class="flex items-center gap-3 mb-5">
+                    <img src="{{ url_for('static', filename='img/splunk-logo-black.png') }}"
+                         alt="Splunk by Cisco" class="h-9 dark:hidden">
+                    <img src="{{ url_for('static', filename='img/splunk-logo-white.png') }}"
+                         alt="Splunk by Cisco" class="h-9 hidden dark:block">
+                    <span class="w-px h-5 bg-line-light dark:bg-line-dark"></span>
+                    <span class="text-sm font-semibold tracking-tight">SynCreator</span>
+                </div>
+                <h1 class="text-xl font-semibold tracking-tight text-ink-light dark:text-ink-dark">Sign in to your console</h1>
+                <p class="mt-1 text-sm text-muted-light dark:text-muted-dark">Inject browser, HTTP, and security conditions for Splunk Synthetics.</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <div class="mb-5 space-y-2" role="alert">
+                {% for category, message in messages %}
+                <div class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-lg text-sm border {% if category == 'error' %}bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/60 text-red-800 dark:text-red-200{% else %}bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900/60 text-emerald-800 dark:text-emerald-200{% endif %}">
+                    <span class="material-symbols-outlined icon-sm shrink-0 mt-0.5">{% if category == 'error' %}error{% else %}check_circle{% endif %}</span>
+                    <span>{{ message }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+
+            <form method="post" class="space-y-4">
+                <div>
+                    <label for="username" class="block text-xs font-medium text-ink-light dark:text-ink-dark mb-1.5">Username</label>
+                    <input type="text" name="username" id="username" autocomplete="username" autofocus required
+                           placeholder="e.g. demo"
+                           class="w-full px-3.5 py-2.5 rounded-lg text-sm border border-line-light dark:border-line-dark bg-canvas-light/60 dark:bg-canvas-dark text-ink-light dark:text-ink-dark placeholder-muted-light/70 dark:placeholder-muted-dark/70 focus:outline-none focus:ring-2 focus:ring-splunk/40 focus:border-splunk transition-colors">
+                </div>
+
+                <div>
+                    <label for="inputPassword" class="block text-xs font-medium text-ink-light dark:text-ink-dark mb-1.5">Password</label>
+                    <input type="password" name="password" id="inputPassword" autocomplete="current-password" required
+                           placeholder="Enter password"
+                           class="w-full px-3.5 py-2.5 rounded-lg text-sm border border-line-light dark:border-line-dark bg-canvas-light/60 dark:bg-canvas-dark text-ink-light dark:text-ink-dark placeholder-muted-light/70 dark:placeholder-muted-dark/70 focus:outline-none focus:ring-2 focus:ring-splunk/40 focus:border-splunk transition-colors">
+                </div>
+
+                <button type="submit"
+                        class="w-full py-2.5 px-4 bg-splunk hover:bg-splunk-dark text-white text-sm font-semibold rounded-lg transition-colors">
+                    Sign in
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-line-light dark:border-line-dark flex items-center justify-between text-xs">
+                <span class="text-muted-light dark:text-muted-dark">New to SynCreator?</span>
+                <a href="{{ url_for('auth.register') }}" class="font-semibold text-splunk hover:text-splunk-dark dark:hover:text-splunk-light transition-colors">
+                    Create an account
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center text-xs text-muted-light dark:text-muted-dark">
+        &copy; <span x-text="new Date().getFullYear()"></span> Cisco Systems, Inc.
+    </footer>
 </div>
 {% endblock %}

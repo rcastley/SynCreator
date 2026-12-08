@@ -10,7 +10,10 @@ COPY . .
 
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8080/syncreator/health || exit 1
+ENV URL_PREFIX=""
+ENV URL_SCHEME="http"
 
-CMD ["waitress-serve", "--port=8080", "--threads=8", "--connection-limit=500", "--channel-timeout=120", "--url-prefix=/syncreator", "--url-scheme=https", "--call", "app:create_app"]
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8080/${URL_PREFIX:+${URL_PREFIX#/}/}health || exit 1
+
+CMD sh -c "waitress-serve --port=8080 --threads=8 --connection-limit=500 --channel-timeout=120 ${URL_PREFIX:+--url-prefix=$URL_PREFIX} ${URL_SCHEME:+--url-scheme=$URL_SCHEME} --call app:create_app"

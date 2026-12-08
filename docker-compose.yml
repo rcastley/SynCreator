@@ -7,4 +7,6 @@ services:
       - ./instance:/app/instance
     environment:
       - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - URL_PREFIX=${URL_PREFIX:-}
+      - URL_SCHEME=${URL_SCHEME:-http}
     restart: always

@@ -186,66 +186,119 @@
     'security-crypto': 'Security - Crypto'
 } %}
 
-<div class="space-y-4">
-    {% for cat_name, cat_meta in categories.items() %}
-    <div x-data="{ open: true }">
-        <button @click="open = !open" class="w-full flex items-center gap-2 mb-2 group">
-            <div class="w-7 h-7 rounded bg-splunk-gray-700 flex items-center justify-center">
-                <span class="material-symbols-outlined text-white icon-xs">{{ cat_meta.icon }}</span>
-            </div>
-            <h2 class="font-semibold text-splunk-gray-700 text-sm">{{ cat_name }}</h2>
-            <span class="text-xs text-splunk-gray-400">({{ cat_meta.conditions|length }})</span>
-            <span class="material-symbols-outlined text-splunk-gray-400 icon-xs transition-transform duration-200 ml-1" :class="open && 'rotate-180'">expand_more</span>
-            <div class="flex-1 h-px bg-splunk-gray-200 ml-2"></div>
+<div class="flex flex-col gap-4">
+    <!-- Category filter bar -->
+    <div class="flex items-center gap-1.5 flex-wrap" role="tablist" aria-label="Filter conditions by category">
+        <button type="button"
+                @click="selectedCat = 'all'"
+                :aria-selected="selectedCat === 'all'"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors"
+                :class="selectedCat === 'all'
+                    ? 'bg-splunk/10 text-splunk dark:text-splunk-light border-splunk/40'
+                    : 'bg-surface-light dark:bg-surface-dark text-muted-light dark:text-muted-dark border-line-light dark:border-line-dark hover:text-ink-light dark:hover:text-ink-dark hover:border-muted-light/50 dark:hover:border-muted-dark/50'">
+            <span>All</span>
+            <span class="font-mono text-[11px] opacity-80">{{ conditions|length }}</span>
         </button>
-        <div x-show="open" x-collapse>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
-                {% for key in cat_meta.conditions %}
-                {% set meta = conditions[key] %}
-                {% set newkey = key|lower|replace(' ', '') %}
-                {% set is_active = condition[0] == newkey %}
-                <div x-data="{ expanded: false }" class="bg-white rounded-xl shadow-sm hover:shadow-md transition-all duration-200 {% if is_active %}ring-2 ring-splunk{% endif %}">
-                    <button hx-get="set/{{ newkey }}"
-                            hx-target="#condition-cards"
-                            hx-swap="innerHTML transition:true"
-                            class="w-full text-left p-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors shrink-0
-                                        {% if is_active %}bg-splunk text-white{% else %}bg-splunk-gray-100 text-splunk-gray-400{% endif %}">
-                                <span class="material-symbols-outlined">{{ meta.icon }}</span>
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <h3 class="font-medium text-splunk-gray-800 text-sm">{{ key }}</h3>
-                                    {% if is_active %}
-                                    <span class="text-[10px] font-medium text-splunk bg-splunk/10 px-1.5 py-0.5 rounded">Active</span>
-                                    {% endif %}
-                                </div>
-                                <p class="text-xs text-splunk-gray-500 truncate">{{ meta.desc }}</p>
-                            </div>
+        {% for cat_name, cat_meta in categories.items() %}
+        <button type="button"
+                @click="selectedCat = '{{ cat_name }}'"
+                :aria-selected="selectedCat === '{{ cat_name }}'"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors"
+                :class="selectedCat === '{{ cat_name }}'
+                    ? 'bg-splunk/10 text-splunk dark:text-splunk-light border-splunk/40'
+                    : 'bg-surface-light dark:bg-surface-dark text-muted-light dark:text-muted-dark border-line-light dark:border-line-dark hover:text-ink-light dark:hover:text-ink-dark hover:border-muted-light/50 dark:hover:border-muted-dark/50'">
+            <span class="material-symbols-outlined text-[15px]">{{ cat_meta.icon }}</span>
+            <span>{{ cat_name }}</span>
+            <span class="font-mono text-[11px] opacity-80">{{ cat_meta.conditions|length }}</span>
+        </button>
+        {% endfor %}
+    </div>
+
+    <!-- Cards Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3">
+        {% for cat_name, cat_meta in categories.items() %}
+        {% for key in cat_meta.conditions %}
+        {% set meta = conditions[key] %}
+        {% set newkey = key|lower|replace(' ', '') %}
+        {% set is_active = condition[0] == newkey %}
+        <div x-data="{ expanded: false }"
+             x-show="selectedCat === 'all' || selectedCat === '{{ cat_name }}'"
+             class="bg-surface-light dark:bg-surface-dark rounded-xl border transition-colors {% if is_active %}border-splunk ring-2 ring-splunk/25{% else %}border-line-light dark:border-line-dark hover:border-muted-light/60 dark:hover:border-muted-dark/60{% endif %}">
+            <button type="button"
+                    hx-get="{{ url_for('scc.set_condition', condition=newkey) }}"
+                    hx-target="#condition-cards"
+                    hx-swap="innerHTML transition:true"
+                    class="w-full text-left p-3.5">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg flex items-center justify-center transition-colors shrink-0
+                                {% if is_active %}bg-splunk text-white{% else %}bg-subtle-light dark:bg-subtle-dark text-muted-light dark:text-muted-dark{% endif %}">
+                        <span class="material-symbols-outlined">{{ meta.icon }}</span>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-semibold text-ink-light dark:text-ink-dark text-sm truncate">{{ key }}</h3>
+                            {% if is_active %}
+                            <span class="text-[10px] font-semibold text-splunk dark:text-splunk-light bg-splunk/10 px-1.5 py-0.5 rounded shrink-0">Active</span>
+                            {% endif %}
                         </div>
-                    </button>
-                    <div class="px-3 pb-2">
-                        <button @click.stop="expanded = !expanded"
-                                class="text-[11px] text-splunk-gray-400 hover:text-splunk flex items-center gap-1 transition-colors">
-                            <span class="material-symbols-outlined icon-xs">info</span>
-                            <span x-text="expanded ? 'Hide' : 'Details'"></span>
-                        </button>
-                        <div x-show="expanded" x-collapse>
-                            <p class="text-xs text-splunk-gray-600 mt-1.5 leading-relaxed">{{ meta.details }}</p>
-                        </div>
+                        <p class="text-xs text-muted-light dark:text-muted-dark truncate mt-0.5">{{ meta.desc }}</p>
                     </div>
                 </div>
-                {% endfor %}
+            </button>
+            <div class="px-3.5 pb-2.5">
+                <button type="button"
+                        @click.stop="expanded = !expanded"
+                        class="text-[11px] text-muted-light dark:text-muted-dark hover:text-splunk dark:hover:text-splunk-light inline-flex items-center gap-1 transition-colors">
+                    <span class="material-symbols-outlined text-[14px]">info</span>
+                    <span x-text="expanded ? 'Hide details' : 'Details'"></span>
+                </button>
+                <div x-show="expanded" x-collapse>
+                    <p class="text-xs text-muted-light dark:text-muted-dark mt-2 leading-relaxed">{{ meta.details }}</p>
+                </div>
             </div>
         </div>
+        {% endfor %}
+        {% endfor %}
     </div>
-    {% endfor %}
 </div>
 
 {% if request.headers.get('HX-Request') %}
-<!-- Out-of-band swap to update the banner (only during HTMX requests) -->
-<p id="condition-name" hx-swap-oob="true" class="font-semibold text-splunk-gray-800">
-    {{ condition_names.get(condition[0], condition[0]) }}
-</p>
+<!-- Out-of-band swap to keep the live condition banner synced on HTMX updates -->
+{% set is_default = condition[0] == 'default' %}
+<div id="condition-status" hx-swap-oob="true" class="px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3.5 min-w-0">
+        <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 {% if is_default %}bg-emerald-500/10 text-emerald-600 dark:text-emerald-400{% else %}bg-splunk/10 text-splunk dark:text-splunk-light{% endif %}">
+            <span class="material-symbols-outlined">{% if is_default %}check_circle{% else %}cell_tower{% endif %}</span>
+        </div>
+        <div class="min-w-0">
+            <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full {% if is_default %}bg-emerald-500{% else %}bg-splunk{% endif %}"></span>
+                <span class="text-xs font-medium text-muted-light dark:text-muted-dark">
+                    {% if is_default %}Baseline active{% else %}Fault injected{% endif %}
+                </span>
+            </div>
+            <h1 class="text-lg font-semibold tracking-tight text-ink-light dark:text-ink-dark truncate">
+                {{ condition_names.get(condition[0], condition[0]) }}
+            </h1>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+        {% if not is_default %}
+        <button type="button"
+                hx-get="{{ url_for('scc.set_condition', condition='default') }}"
+                hx-target="#condition-cards"
+                hx-swap="innerHTML transition:true"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-line-light dark:border-line-dark bg-canvas-light dark:bg-subtle-dark text-ink-light dark:text-ink-dark hover:border-muted-light/60 dark:hover:border-muted-dark/60 transition-colors">
+            <span class="material-symbols-outlined icon-xs">restart_alt</span>
+            Reset to Default
+        </button>
+        {% endif %}
+        <a href="{{ url_for('scc.view', username=g.user['username']) }}" target="_blank" rel="noopener"
+           class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-splunk hover:bg-splunk-dark text-white transition-colors">
+            <span>Open live site</span>
+            <span class="material-symbols-outlined icon-xs">open_in_new</span>
+        </a>
+    </div>
+</div>
 {% endif %}
